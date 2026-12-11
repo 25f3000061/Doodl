@@ -85,11 +85,16 @@ export function renderStrokes(
 
 /**
  * Renders the drawing to a PNG on a white background, with the longest side
- * at most EXPORT_MAX_SIDE pixels. Returns raw base64 (no `data:` prefix).
+ * at most `maxSide` (default and cap: EXPORT_MAX_SIDE) pixels. Returns raw base64 (no `data:` prefix).
  */
-export function exportPNG(strokes: readonly Stroke[], aspect: number = CANVAS_ASPECT): string {
-  const width = aspect >= 1 ? EXPORT_MAX_SIDE : Math.round(EXPORT_MAX_SIDE * aspect);
-  const height = aspect >= 1 ? Math.round(EXPORT_MAX_SIDE / aspect) : EXPORT_MAX_SIDE;
+export function exportPNG(
+  strokes: readonly Stroke[],
+  aspect: number = CANVAS_ASPECT,
+  maxSide: number = EXPORT_MAX_SIDE,
+): string {
+  const side = Math.min(maxSide, EXPORT_MAX_SIDE);
+  const width = aspect >= 1 ? side : Math.round(side * aspect);
+  const height = aspect >= 1 ? Math.round(side / aspect) : side;
 
   // Strokes go on their own layer so the eraser cuts ink, not the white background.
   const ink = document.createElement("canvas");

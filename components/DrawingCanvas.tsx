@@ -20,7 +20,9 @@ import {
 
 export interface DrawingCanvasHandle {
   /** White-background PNG, max 1024px long side, as raw base64. */
-  exportPNG: () => string;
+  exportPNG: (maxSide?: number) => string;
+  /** Snapshot of the current strokes (for the loading animation). */
+  getStrokes: () => readonly Stroke[];
   undo: () => void;
   redo: () => void;
   clear: () => void;
@@ -142,7 +144,13 @@ export default function DrawingCanvas({ tool, color, onHistoryChange, ref }: Dra
 
   useImperativeHandle(
     ref,
-    () => ({ exportPNG: () => exportPNG(history.present), undo, redo, clear }),
+    () => ({
+      exportPNG: (maxSide?: number) => exportPNG(history.present, undefined, maxSide),
+      getStrokes: () => history.present,
+      undo,
+      redo,
+      clear,
+    }),
     [history.present, undo, redo, clear],
   );
 

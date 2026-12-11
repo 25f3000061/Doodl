@@ -30,3 +30,17 @@ Choices made while building Doodle Arcade, newest phase last.
 - **Play button:** black text on the `#FF5A1F` accent. White on that orange is only about 3.1:1 contrast; black is about 6.7:1. It is disabled until there is at least one pen stroke and for now logs the PNG to the console.
 - **Description field:** single-line input capped at 200 characters, visually labelled by its placeholder with a screen-reader-only `<label>`.
 - **Toolbar** uses `role="toolbar"`, `aria-pressed` for pen/eraser and a `radiogroup` for colors, with visible accent focus rings.
+
+## Phase 3: generate API, Claude wrapper, prompts, GameFrame
+
+- **No API key in this environment.** `ANTHROPIC_API_KEY` is not set where this was built, so `lib/claude.ts` falls back to a **mock mode** that streams a hand-written platformer (`lib/mockGame.ts`). Mock mode also turns on with `MOCK_CLAUDE=1`. The mock follows every rule of the system prompt (canvas, rAF, postMessage controls, start/win/lose screens, R to restart), so validation, the sandbox and touch controls are exercised for real. Set the key and the real model is used with no code change.
+- **Config:** `lib/config.ts` is the only place model names and API tunables live (`CLAUDE_MODEL`, default `claude-sonnet-5-5`; `max_tokens` 16000; 90 s timeout; 1 SDK retry for transient errors). It imports `server-only`, as do `lib/claude.ts` and the pipeline, so the build fails if any of them is ever pulled into a client bundle.
+- **Effort:** Sonnet 5.5 runs adaptive thinking; effort is set to `low` by default (`CLAUDE_EFFORT` overrides) to stay near the 10–20 s target. Raise it if game quality needs it.
+- **Refusal fallback:** requests use the beta `server-side-fallback-2026-07-01` with `fallbacks: "default"`, so a policy decline is retried server-side on the model's default fallback instead of failing. A final `refusal` is shown as a friendly error.
+- **Prompt caching:** the long system prompt is sent with `cache_control: ephemeral` so repeat generations read it from cache.
+- **Streaming protocol:** `/api/generate` (and later `/api/edit`) return `application/x-ndjson`: `progress` events with characters written, a `retry` event, then `done` (with the HTML) or `error` (with a friendly message). Input errors are returned before streaming as JSON with a 4xx status. The raw model text is never streamed to the browser, only progress counts and the final validated HTML.
+- **Input validation:** zod checks the image is base64 PNG (signature check) and at most 2 MB decoded; `data:` prefixes are tolerated. Description max 300 chars server-side (200 in the UI).
+- **CSP injection** happens in `lib/gameHtml.ts` as the first element of `<head>` (a `<head>` is created if missing), with exactly the policy from SPEC section 4. Extra CSP tags from the model can only tighten it, since browsers enforce every policy.
+- **Iframe:** `sandbox="allow-scripts"` only, `srcDoc`, `referrerPolicy="no-referrer"`. Restart re-creates the iframe via a React `key`. The iframe and its window are focused on load so arrow keys work immediately.
+- **Abort:** the browser cancels the request on "Back to drawing" / Cancel; the request signal is passed to the SDK so the Claude call stops too.
+- **`maxDuration = 300`** on the streaming routes so a 90 s call plus one retry fits on Vercel.
