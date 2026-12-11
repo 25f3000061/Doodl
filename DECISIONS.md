@@ -44,3 +44,13 @@ Choices made while building Doodle Arcade, newest phase last.
 - **Iframe:** `sandbox="allow-scripts"` only, `srcDoc`, `referrerPolicy="no-referrer"`. Restart re-creates the iframe via a React `key`. The iframe and its window are focused on load so arrow keys work immediately.
 - **Abort:** the browser cancels the request on "Back to drawing" / Cancel; the request signal is passed to the SDK so the Claude call stops too.
 - **`maxDuration = 300`** on the streaming routes so a 90 s call plus one retry fits on Vercel.
+
+## Phase 4: validation, auto-retry, unit tests
+
+- **`lib/validate.ts`** is pure (no server-only import) so it runs on the server, in tests and in the eval script. It returns every failure at once, worded so they can be pasted straight into the retry prompt.
+- **Rules beyond the spec list:** also rejects `EventSource`, `navigator.sendBeacon`, `sessionStorage`, `indexedDB` and `window.opener`, all of which are network or storage escapes. `parent.postMessage(...)` stays allowed. Property reads like `rect.top` are not flagged (the check only matches a bare `parent`/`top` identifier).
+- **External URLs:** any `http(s)://` URL fails, except `http://www.w3.org/...` XML namespaces (used by `createElementNS`, never fetched). Protocol-relative `//host` URLs in `src`, `href` and CSS `url()` also fail.
+- **Size:** the file must be under 200 KB (UTF-8 bytes).
+- **Retry:** on failure the pipeline appends Claude's reply as an assistant turn plus a user turn listing the errors (`retryUserText` in `lib/prompts.ts`), and tries once more. Two failures return a friendly `invalid_game` error. The client sees a `retry` event and the loading screen says it is fixing things.
+- **Tests:** Vitest (`npm test`) covers the validator (passing and failing examples, including the mock game), CSP injection, and the retry flow with the Claude wrapper mocked. `server-only` is aliased to a stub in `vitest.config.mts` so server modules can be tested directly.
+- Upgraded `@types/node` to v22 to satisfy Vitest 5's peer range.
