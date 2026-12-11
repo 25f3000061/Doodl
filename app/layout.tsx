@@ -1,9 +1,24 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+/** Absolute base for Open Graph URLs: explicit setting, then Vercel's production URL, then localhost. */
+function siteUrl(): URL {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
+  if (explicit) return new URL(explicit);
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
+  if (vercel) return new URL(`https://${vercel}`);
+  return new URL("http://localhost:3000");
+}
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: "Doodle Arcade",
   description: "Draw anything. Play it 10 seconds later.",
+  openGraph: {
+    title: "Doodle Arcade",
+    description: "Draw anything. Play it 10 seconds later.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

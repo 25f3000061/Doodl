@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import EditBar from "@/components/EditBar";
 import DrawingCanvas, { type DrawingCanvasHandle, type HistoryState } from "@/components/DrawingCanvas";
 import GameFrame from "@/components/GameFrame";
+import ShareButton from "@/components/ShareButton";
+import SiteHeader from "@/components/SiteHeader";
 import Toolbar from "@/components/Toolbar";
 import type { ColorName, Stroke, Tool } from "@/lib/drawing";
 import { GameRequestError, requestGame } from "@/lib/gameClient";
@@ -122,12 +124,7 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex h-dvh w-full max-w-5xl flex-col items-center overflow-hidden px-3 py-3 sm:px-6 sm:py-5">
-      <header className="flex w-full shrink-0 items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Doodle<span className="text-accent">Arcade</span>
-        </h1>
-        <p className="hidden text-sm text-neutral-600 sm:block">Draw anything. Play it 10 seconds later.</p>
-      </header>
+      <SiteHeader current="draw" />
 
       {/* Drawing UI stays mounted (just hidden) so the doodle survives a round trip to the game. */}
       <div className={drawing ? "contents" : "hidden"}>
@@ -226,6 +223,11 @@ export default function Home() {
             <button type="button" className={btnSecondary} onClick={backToDrawing}>
               Back to drawing
             </button>
+            <ShareButton
+              html={gameHtml}
+              title={description.trim().slice(0, 60) || "Untitled doodle"}
+              getThumbnail={() => canvas.current?.exportPNG(640) ?? ""}
+            />
           </div>
           <div className={`mt-3 ${PLAY_WIDTH}`}>
             <EditBar busy={editing} canUndo={versions.length > 1} error={editError} onSubmit={applyEdit} onUndo={undoChange} />

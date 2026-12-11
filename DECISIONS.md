@@ -62,3 +62,16 @@ Choices made while building Doodle Arcade, newest phase last.
 - **Edit failures** don't throw the player out of the game: the current version keeps running and the error shows under the edit bar.
 - **Quick suggestions** ("Make it harder", "Add double jump", "More coins", "Make enemies faster") submit with one tap, which helps on phones.
 - The play view caps the stage a little smaller than the drawing view so the game, buttons and edit bar fit without scrolling at 375×667 and 1440×900.
+
+## Phase 6: share, shared game page, gallery, OG images, store
+
+- **Upstash is not configured here**, so the app runs on the **in-memory store** (`lib/store.ts`), with a console warning. It keeps the latest 200 games per server process and is lost on restart; on Vercel each serverless instance has its own memory, so **set the Upstash variables in production** or shared links will break.
+- **Storage layout (Redis):** `game:{id}` holds `{id, html, title, createdAt, promptVersion}`; `thumb:{id}` holds the doodle PNG (base64) separately so the gallery never loads 30 full games; `games:recent` is a list of ids trimmed to 200. Saves use one pipeline.
+- **Ids:** `nanoid(10)`. Routes reject ids that don't match `^[A-Za-z0-9_-]{10}$` before touching the store.
+- **Share validation:** `/api/share` re-runs `validateGameHtml` on the HTML, so only games that pass the same checks as generated ones can be stored and served to other people. Thumbnails must be PNG and at most 1 MB. Titles come from the game description (first 60 chars) or "Untitled doodle".
+- **Thumbnail = the original doodle**, re-rendered at 640×480 from the stroke data when Share is pressed. A new route, **`/api/thumb/[id]`** (not in the SPEC folder list), serves it as `image/png` with an immutable cache header. It is both the gallery image and the Open Graph image.
+- **Open Graph:** `/g/[id]` uses `generateMetadata` for title, description, `og:image` and a `summary_large_image` Twitter card. Absolute URLs use `metadataBase` from `NEXT_PUBLIC_SITE_URL` (new optional variable in `.env.example`), else Vercel's production URL, else localhost.
+- **Shared page** plays the game in the same `GameFrame` (same sandbox and CSP) with Restart and a "Make your own" button. Unknown ids render a friendly not-found message. Because the page streams (Cache Components), that message is sent with HTTP 200 rather than 404.
+- **Gallery** reads the latest 30 at request time (`connection()` inside `<Suspense>`), 2 columns on phones and 3 on desktop, with an empty state.
+- **Share UX:** after saving, the button turns into the link plus "Copy link"; on touch devices the native share sheet opens too. Editing the game afterwards resets the button so a new link is made for the new version.
+- Added a shared `SiteHeader` with Draw / Gallery navigation.
