@@ -16,3 +16,17 @@ Choices made while building Doodle Arcade, newest phase last.
 - **Removed** the template's unused SVGs in `/public`; kept `favicon.ico`.
 - **Dependencies for later phases** (`perfect-freehand`, `@anthropic-ai/sdk`, `@upstash/*`, `zod`, `nanoid`, Vitest, Playwright) are not installed yet; each will be added in the phase that first uses it.
 - **Cache Components / Partial Prefetching** are on by default in Next 16. Kept them on. Pages that read runtime data (like `params` on `/g/[id]`) do it inside a `<Suspense>` boundary so the static shell still prerenders.
+
+## Phase 2: drawing canvas
+
+- **Stroke model:** each stroke stores its points normalised to the canvas width (`[x/w, y/w, pressure]`), so the drawing survives window resizes and can be re-rendered crisply at any export size. Rendering and export live in `lib/drawing.ts` and are shared by the canvas and `exportPNG()`.
+- **Canvas shape:** fixed 4:3 landscape aspect, which suits 2D platformer levels. Its width is capped by the viewport height so the whole screen (toolbar, canvas, description, Play) fits without scrolling at 375×667 and at 1440×900.
+- **No scrolling while drawing:** `touch-action: none` on the canvas, pointer capture per stroke, single active pointer (a second finger is ignored), `overscroll-behavior: none` on the page, and the page is `h-dvh` with overflow hidden.
+- **Pressure:** real pressure for stylus (`pointerType === "pen"`), simulated by perfect-freehand for mouse and touch. Coalesced pointer events are used for smoother fast strokes.
+- **Eraser:** an undoable stroke drawn with `destination-out` on a transparent ink layer, so it removes ink without painting white. The canvas element's white background and the export's white fill sit underneath.
+- **History:** snapshot-based undo/redo (`past / present / future`). Clear is undoable too. Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z (and Ctrl+Y) redoes; shortcuts are ignored while typing in a text field so the field keeps its own undo.
+- **Colors:** picking a color also switches back to the pen. Exact shades: black `#000000`, red `#e11d1d`, blue `#1d4ed8`, green `#15803d`.
+- **`exportPNG()`** returns raw base64 (no `data:image/png;base64,` prefix), always 1024×768 (longest side exactly 1024, the max allowed), white background. The API will accept raw base64 in Phase 3.
+- **Play button:** black text on the `#FF5A1F` accent. White on that orange is only about 3.1:1 contrast; black is about 6.7:1. It is disabled until there is at least one pen stroke and for now logs the PNG to the console.
+- **Description field:** single-line input capped at 200 characters, visually labelled by its placeholder with a screen-reader-only `<label>`.
+- **Toolbar** uses `role="toolbar"`, `aria-pressed` for pen/eraser and a `radiogroup` for colors, with visible accent focus rings.

@@ -10,3 +10,8 @@ body {
   background: #ffffff;
   color: #000000;
 }
+
+html,
+body {
+  overscroll-behavior: none;
+}
