@@ -94,3 +94,11 @@ Choices made while building Doodle Arcade, newest phase last.
 - **Accessibility:** skip-to-content link; a single `<h1>` per page (visually hidden on the draw page); color swatches became `aria-pressed` toggle buttons labelled "Red pen" etc. instead of radio buttons without arrow-key support; every icon button has a label; visible accent focus rings everywhere; `aria-live` on loading and edit progress; errors use `role="alert"`; the game iframe has a title; animations respect `prefers-reduced-motion`. Text colors are black or neutral-600/700 on white (all above 4.5:1); the Play button uses black on the accent orange (6.7:1).
 - **Viewport:** `width=device-width, initial-scale=1`, zoom left enabled (disabling pinch zoom hurts accessibility). The canvas and pads use `touch-action: none`, so drawing and playing never scroll or zoom the page.
 - Checked at 375×667 and 1440×900: the draw, loading, play, error and gallery screens fit without page scrolling (gallery scrolls by design).
+
+## Phase 9: Playwright smoke test
+
+- **`npm run test:e2e`** runs `tests/e2e/smoke.spec.ts` on a desktop Chrome and a Pixel 7 profile. It builds and starts the app on port 3100 (or reuses a running one locally).
+- **Claude is mocked at the network layer:** the test intercepts `/api/generate` with `page.route` and replies with the real NDJSON stream format and a tiny fixture game. The web server also runs with `MOCK_CLAUDE=1`, so even an unmocked request can't reach the real API or cost money.
+- **What it checks:** Play is disabled on an empty canvas; strokes drawn programmatically enable it; the request carries a PNG and the description; the game iframe appears with `sandbox="allow-scripts"` exactly and the exact CSP meta tag; the game's canvas renders inside the frame; Restart and "Back to drawing" work and the doodle survives.
+- **Browser:** Playwright's own Chromium by default (`npx playwright install chromium` once). Set `PLAYWRIGHT_CHROMIUM_PATH` to use an installed Chrome instead; that is how it was run here, since the browser download host is blocked in this environment.
+- `npm test` stays unit-only (fast, no browser); e2e is a separate script.
