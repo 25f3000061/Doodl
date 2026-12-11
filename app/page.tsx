@@ -136,8 +136,9 @@ export default function Home() {
   const drawing = view === "draw";
 
   return (
-    <main className="mx-auto flex h-dvh w-full max-w-5xl flex-col items-center overflow-hidden px-3 py-3 sm:px-6 sm:py-5">
+    <main id="main" className="mx-auto flex h-dvh w-full max-w-5xl flex-col items-center overflow-hidden px-3 py-3 sm:px-6 sm:py-5">
       <SiteHeader current="draw" />
+      <h1 className="sr-only">Doodle Arcade: draw a level, then play it</h1>
 
       {/* Drawing UI stays mounted (just hidden) so the doodle survives a round trip to the game. */}
       <div className={drawing ? "contents" : "hidden"}>

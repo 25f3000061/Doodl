@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { logoFont } from "@/lib/fonts";
 
 /** Logo + navigation shared by every page. */
 export default function SiteHeader({ current }: { current?: "draw" | "gallery" }) {
@@ -7,7 +8,7 @@ export default function SiteHeader({ current }: { current?: "draw" | "gallery" }
   return (
     <header className="flex w-full shrink-0 items-center justify-between gap-2">
       <Link href="/" className="rounded-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        <span className="text-2xl font-bold tracking-tight sm:text-3xl">
+        <span className={`${logoFont.className} text-3xl leading-none sm:text-4xl`}>
           Doodle<span className="text-accent">Arcade</span>
         </span>
       </Link>

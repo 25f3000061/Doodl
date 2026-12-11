@@ -38,7 +38,7 @@ async function SharedGame({ params }: { params: PageProps<"/g/[id]">["params"] }
 // Shared game page.
 export default function SharedGamePage({ params }: PageProps<"/g/[id]">) {
   return (
-    <main className="mx-auto flex h-dvh w-full max-w-5xl flex-col items-center overflow-hidden px-3 py-3 sm:px-6 sm:py-5">
+    <main id="main" className="mx-auto flex h-dvh w-full max-w-5xl flex-col items-center overflow-hidden px-3 py-3 sm:px-6 sm:py-5">
       <SiteHeader />
       <Suspense fallback={<p className="mt-10 text-neutral-600">Loading game…</p>}>
         <SharedGame params={params} />

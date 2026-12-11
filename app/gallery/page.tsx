@@ -51,7 +51,7 @@ async function GalleryGrid() {
 // Public gallery grid: the latest 30 shared games.
 export default function GalleryPage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-3 py-3 sm:px-6 sm:py-5">
+    <main id="main" className="mx-auto w-full max-w-5xl px-3 py-3 sm:px-6 sm:py-5">
       <SiteHeader current="gallery" />
       <h1 className="mt-6 text-2xl font-bold">Gallery</h1>
       <p className="text-neutral-600">The latest doodles turned into games. Tap one to play.</p>

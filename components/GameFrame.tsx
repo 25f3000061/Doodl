@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { injectCsp } from "@/lib/gameHtml";
+import TouchControls from "./TouchControls";
 
 interface GameFrameProps {
   html: string;
@@ -42,6 +43,7 @@ export default function GameFrame({ html, title = "Your game", restartToken = 0 
         className="block h-full w-full"
         onLoad={focusGame}
       />
+      <TouchControls frameRef={frameRef} />
     </div>
   );
 }

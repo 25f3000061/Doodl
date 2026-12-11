@@ -33,12 +33,12 @@ export function mockGameHtml(opts: { title?: string; hard?: boolean } = {}): str
   var spikes = [[400,690,90],[620,690,90]];
   var coinsInit = [[270,520],[515,430],[765,340],[590,210],[860,640]];
   var flag = {x: 900, y: 590};
-  var keys = {}, state = 'start', p, coins, lives, time, shake, parts, enemy;
+  var keys = {}, state = 'start', p, coins, lives, time, shake, parts, enemy, invuln;
 
   function reset() {
-    p = {x: 80, y: 600, vx: 0, vy: 0, w: 28, h: 46, ground: false, coyote: 0, buffer: 0, safeX: 80, safeY: 600};
+    p = {x: 80, y: 600, vx: 0, vy: 0, w: 28, h: 46, ground: false, coyote: 0, buffer: 0};
     coins = coinsInit.map(function (c) { return {x: c[0], y: c[1], got: false}; });
-    lives = 3; time = 0; shake = 0; parts = [];
+    lives = 3; time = 0; shake = 0; parts = []; invuln = 0;
     enemy = {x: 700, y: 352, dir: 1, min: 690, max: 830};
   }
   reset();
@@ -70,9 +70,10 @@ export function mockGameHtml(opts: { title?: string; hard?: boolean } = {}): str
   function hit(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
   function burst(x, y, col) { for (var i = 0; i < 12; i++) parts.push({x: x, y: y, vx: (Math.random() - .5) * 300, vy: -Math.random() * 300, t: .6, c: col}); }
   function hurt() {
-    lives--; shake = .3; burst(p.x + 14, p.y + 23, '#e11d1d');
+    if (invuln > 0) return;
+    lives--; invuln = 1.2; shake = .3; burst(p.x + 14, p.y + 23, '#e11d1d');
     if (lives <= 0) { state = 'lose'; return; }
-    p.x = p.safeX; p.y = p.safeY; p.vx = p.vy = 0;
+    p.x = 80; p.y = 600; p.vx = p.vy = 0; keys = {};
   }
 
   function update(dt) {
@@ -87,7 +88,7 @@ export function mockGameHtml(opts: { title?: string; hard?: boolean } = {}): str
     plats.forEach(function (q) {
       var b = {x: q[0], y: q[1], w: q[2], h: q[3]};
       if (hit(p, b)) {
-        if (p.vy > 0) { p.y = b.y - p.h; p.vy = 0; p.ground = true; p.coyote = .1; p.safeX = p.x; p.safeY = p.y; }
+        if (p.vy > 0) { p.y = b.y - p.h; p.vy = 0; p.ground = true; p.coyote = .1; }
         else { p.y = b.y + b.h; p.vy = 0; }
       }
     });
@@ -103,7 +104,7 @@ export function mockGameHtml(opts: { title?: string; hard?: boolean } = {}): str
     if (hit(p, {x: flag.x, y: flag.y, w: 40, h: 100})) state = 'win';
     parts.forEach(function (q) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 900 * dt; q.t -= dt; });
     parts = parts.filter(function (q) { return q.t > 0; });
-    time += dt; shake = Math.max(0, shake - dt);
+    time += dt; shake = Math.max(0, shake - dt); invuln = Math.max(0, invuln - dt);
   }
 
   function line(x1, y1, x2, y2) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
@@ -127,11 +128,13 @@ export function mockGameHtml(opts: { title?: string; hard?: boolean } = {}): str
     ctx.strokeStyle = '#1d4ed8'; ctx.beginPath(); ctx.arc(enemy.x, enemy.y, 14, 0, 7); ctx.stroke();
     line(enemy.x - 5, enemy.y - 3, enemy.x - 5, enemy.y + 1); line(enemy.x + 5, enemy.y - 3, enemy.x + 5, enemy.y + 1);
     ctx.strokeStyle = '#111';
+    ctx.globalAlpha = invuln > 0 && Math.floor(invuln * 10) % 2 ? .35 : 1;
     var cx = p.x + 14, top = p.y, sq = p.ground ? 0 : Math.min(6, Math.abs(p.vy) / 120);
     ctx.beginPath(); ctx.arc(cx, top + 9, 9, 0, 7); ctx.stroke();
     line(cx, top + 18, cx, top + 32 + sq); line(cx - 11, top + 24, cx + 11, top + 24);
     var leg = Math.sin(time * 14) * (Math.abs(p.vx) > 20 && p.ground ? 7 : 0);
     line(cx, top + 32 + sq, cx - 8 + leg, top + 46); line(cx, top + 32 + sq, cx + 8 - leg, top + 46);
+    ctx.globalAlpha = 1;
     parts.forEach(function (q) { ctx.fillStyle = q.c; ctx.globalAlpha = q.t / .6; ctx.fillRect(q.x, q.y, 5, 5); });
     ctx.globalAlpha = 1;
     ctx.font = 'bold 22px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#111';

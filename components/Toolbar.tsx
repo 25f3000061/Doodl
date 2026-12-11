@@ -83,16 +83,15 @@ export default function Toolbar(props: ToolbarProps) {
 
       <span aria-hidden="true" className="mx-1 h-6 w-px bg-black/15 sm:mx-2" />
 
-      <div role="radiogroup" aria-label="Pen color" className="flex items-center gap-0 sm:gap-1">
+      <div role="group" aria-label="Pen color" className="flex items-center gap-0 sm:gap-1">
         {(Object.keys(COLORS) as ColorName[]).map((name) => {
           const selected = tool === "pen" && color === name;
           return (
             <button
               key={name}
               type="button"
-              role="radio"
-              aria-checked={color === name}
-              aria-label={COLOR_LABELS[name]}
+              aria-pressed={selected}
+              aria-label={`${COLOR_LABELS[name]} pen`}
               title={COLOR_LABELS[name]}
               className={`${btn} p-0`}
               onClick={() => props.onColorChange(name)}
