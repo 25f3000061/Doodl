@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import EditBar from "@/components/EditBar";
 import DrawingCanvas, { type DrawingCanvasHandle, type HistoryState } from "@/components/DrawingCanvas";
 import GameFrame from "@/components/GameFrame";
 import Toolbar from "@/components/Toolbar";
@@ -12,6 +13,10 @@ type View = "draw" | "generating" | "play" | "error";
 /** Width cap that keeps a 4:3 stage plus the surrounding UI inside the viewport. */
 const STAGE_WIDTH =
   "w-full max-w-[min(100%,calc((100dvh-14rem)*4/3))] sm:max-w-[min(100%,calc((100dvh-17rem)*4/3))]";
+
+/** The play view has more controls under the stage (buttons + edit bar), so it gets a smaller cap. */
+const PLAY_WIDTH =
+  "w-full max-w-[min(100%,calc((100dvh-19rem)*4/3))] sm:max-w-[min(100%,calc((100dvh-20rem)*4/3))]";
 
 const btnSecondary =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full border-2 border-black px-4 text-sm font-semibold " +
@@ -32,7 +37,11 @@ export default function Home() {
   const [, setStrokes] = useState<readonly Stroke[]>([]);
   const [progress, setProgress] = useState({ chars: 0, attempt: 1 });
   const [error, setError] = useState<{ message: string; code: string } | null>(null);
-  const [gameHtml, setGameHtml] = useState<string | null>(null);
+  /** Version history of the game; the last entry is the one being played. */
+  const [versions, setVersions] = useState<string[]>([]);
+  const gameHtml = versions.at(-1) ?? null;
+  const [editing, setEditing] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [restartToken, setRestartToken] = useState(0);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -59,7 +68,8 @@ export default function Home() {
         },
         controller.signal,
       );
-      setGameHtml(html);
+      setVersions([html]);
+      setEditError(null);
       setRestartToken(0);
       setView("play");
     } catch (err) {
@@ -70,7 +80,40 @@ export default function Home() {
     }
   };
 
+  const applyEdit = async (instruction: string) => {
+    if (!gameHtml || editing) return;
+    setEditing(true);
+    setEditError(null);
+    setProgress({ chars: 0, attempt: 1 });
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    try {
+      const html = await requestGame(
+        "/api/edit",
+        { html: gameHtml, instruction },
+        (e) => {
+          if (e.type === "progress") setProgress({ chars: e.chars, attempt: e.attempt });
+          if (e.type === "retry") setProgress({ chars: 0, attempt: e.attempt });
+        },
+        controller.signal,
+      );
+      setVersions((v) => [...v, html]);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setEditError(err instanceof GameRequestError ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      if (abort.current === controller) setEditing(false);
+    }
+  };
+
+  const undoChange = () => {
+    setVersions((v) => (v.length > 1 ? v.slice(0, -1) : v));
+    setEditError(null);
+  };
+
   const backToDrawing = () => {
+    setEditing(false);
     abort.current?.abort();
     setView("draw");
   };
@@ -164,16 +207,28 @@ export default function Home() {
 
       {view === "play" && gameHtml && (
         <>
-          <div className={`mt-2 aspect-[4/3] sm:mt-4 ${STAGE_WIDTH}`}>
+          <div className={`relative mt-2 aspect-[4/3] sm:mt-4 ${PLAY_WIDTH}`}>
             <GameFrame html={gameHtml} restartToken={restartToken} />
+            {editing && (
+              <div
+                aria-live="polite"
+                className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-2xl bg-white/80 text-center"
+              >
+                <p className="font-semibold">Changing your game…</p>
+                <p className="text-sm text-neutral-600">{Math.round(progress.chars / 1000)}k characters written</p>
+              </div>
+            )}
           </div>
-          <div className={`mt-3 flex flex-wrap items-center justify-center gap-2 ${STAGE_WIDTH}`}>
+          <div className={`mt-3 flex flex-wrap items-center justify-center gap-2 ${PLAY_WIDTH}`}>
             <button type="button" className={btnSecondary} onClick={() => setRestartToken((t) => t + 1)}>
               Restart
             </button>
             <button type="button" className={btnSecondary} onClick={backToDrawing}>
               Back to drawing
             </button>
+          </div>
+          <div className={`mt-3 ${PLAY_WIDTH}`}>
+            <EditBar busy={editing} canUndo={versions.length > 1} error={editError} onSubmit={applyEdit} onUndo={undoChange} />
           </div>
         </>
       )}

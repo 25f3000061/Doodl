@@ -54,3 +54,11 @@ Choices made while building Doodle Arcade, newest phase last.
 - **Retry:** on failure the pipeline appends Claude's reply as an assistant turn plus a user turn listing the errors (`retryUserText` in `lib/prompts.ts`), and tries once more. Two failures return a friendly `invalid_game` error. The client sees a `retry` event and the loading screen says it is fixing things.
 - **Tests:** Vitest (`npm test`) covers the validator (passing and failing examples, including the mock game), CSP injection, and the retry flow with the Claude wrapper mocked. `server-only` is aliased to a stub in `vitest.config.mts` so server modules can be tested directly.
 - Upgraded `@types/node` to v22 to satisfy Vitest 5's peer range.
+
+## Phase 5: edit bar and version history
+
+- **`/api/edit`** takes `{ html, instruction }`: the HTML must be under 200 KB and the instruction 1–300 characters. It streams with the same NDJSON protocol, validation and single retry as `/api/generate`. Claude always returns the full file, never a diff.
+- **Version history** is a client-side stack of HTML strings. Each successful edit pushes a version; "Undo change" pops back to the previous one. It is in memory only, so a reload starts fresh (shared games are saved in Phase 6).
+- **Edit failures** don't throw the player out of the game: the current version keeps running and the error shows under the edit bar.
+- **Quick suggestions** ("Make it harder", "Add double jump", "More coins", "Make enemies faster") submit with one tap, which helps on phones.
+- The play view caps the stage a little smaller than the drawing view so the game, buttons and edit bar fit without scrolling at 375×667 and 1440×900.
