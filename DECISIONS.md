@@ -102,3 +102,11 @@ Choices made while building Doodle Arcade, newest phase last.
 - **What it checks:** Play is disabled on an empty canvas; strokes drawn programmatically enable it; the request carries a PNG and the description; the game iframe appears with `sandbox="allow-scripts"` exactly and the exact CSP meta tag; the game's canvas renders inside the frame; Restart and "Back to drawing" work and the doodle survives.
 - **Browser:** Playwright's own Chromium by default (`npx playwright install chromium` once). Set `PLAYWRIGHT_CHROMIUM_PATH` to use an installed Chrome instead; that is how it was run here, since the browser download host is blocked in this environment.
 - `npm test` stays unit-only (fast, no browser); e2e is a separate script.
+
+## Phase 10: evals and README
+
+- **Sample doodles are drawn in code** (`scripts/doodles.ts`): a tiny rasteriser plus a dependency-free PNG encoder, with a slight wobble so lines look hand-drawn. Ten levels cover ground+flag, stairs with coins, spikes, lava, an enemy, a tower, islands with water, a corridor, a star goal and an abstract scribble (to test "make a creative choice"). Files are written once to `evals/doodles/` and reused.
+- **`npm run eval`** (`tsx --conditions=react-server scripts/eval.ts`, the condition lets it import the `server-only` modules) calls the same `runGamePipeline` as the API, so it measures exactly what users get, including the retry. It loads `.env.local` itself.
+- **Pass = validates AND renders:** each valid game is also opened in headless Chromium with the CSP, sent Space and ArrowRight, and must throw no JS errors and paint the canvas. "Winnable" can't be judged automatically; the results file says to play each once.
+- **The committed `evals/results.md` is a mock-mode run** because there is no API key here. It is clearly labelled, and the README says so above the table. The SPEC target (8/10 playable) is therefore **not yet verified against Claude**.
+- **README** follows SPEC section 10. The demo GIF is a placeholder path (`docs/demo.gif`) and the Vercel button needs the real GitHub repo URL filled in.
