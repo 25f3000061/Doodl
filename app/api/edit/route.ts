@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { limits } from "@/lib/config";
+import { enforceRateLimit } from "@/lib/ratelimit";
 import { gameStreamResponse } from "@/lib/gameStreamResponse";
-import { jsonError } from "@/lib/http";
+import { clientIp, jsonError } from "@/lib/http";
 
 export const maxDuration = 300;
 
@@ -29,6 +30,9 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return jsonError(400, "invalid_edit", parsed.error.issues[0]?.message ?? "Invalid request.");
   }
+  const limited = await enforceRateLimit("edit", clientIp(req));
+  if (limited) return limited;
+
   return gameStreamResponse(
     { kind: "edit", currentHtml: parsed.data.html, instruction: parsed.data.instruction },
     req.signal,

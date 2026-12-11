@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import EditBar from "@/components/EditBar";
 import DrawingCanvas, { type DrawingCanvasHandle, type HistoryState } from "@/components/DrawingCanvas";
 import GameFrame from "@/components/GameFrame";
+import LoadingState from "@/components/LoadingState";
 import ShareButton from "@/components/ShareButton";
 import SiteHeader from "@/components/SiteHeader";
 import Toolbar from "@/components/Toolbar";
@@ -25,6 +26,18 @@ const btnSecondary =
   "hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
+/** Headline and icon per error code; the message itself comes from the server. */
+const ERROR_COPY: Record<string, { title: string; icon: string }> = {
+  rate_limited: { title: "Easy there, game maker", icon: "⏳" },
+  invalid_image: { title: "We couldn't read that drawing", icon: "🖍️" },
+  network: { title: "You seem to be offline", icon: "📡" },
+  unavailable: { title: "The game engine is down", icon: "🛠️" },
+  overloaded: { title: "The game engine is busy", icon: "🚦" },
+  timeout: { title: "That took too long", icon: "⌛" },
+  refused: { title: "We couldn't make that one", icon: "🙅" },
+  invalid_game: { title: "The game didn't pass our checks", icon: "🧪" },
+};
+
 // Main draw + play screen.
 export default function Home() {
   const canvas = useRef<DrawingCanvasHandle>(null);
@@ -36,7 +49,7 @@ export default function Home() {
   const onHistoryChange = useCallback((s: HistoryState) => setHist(s), []);
 
   const [view, setView] = useState<View>("draw");
-  const [, setStrokes] = useState<readonly Stroke[]>([]);
+  const [strokes, setStrokes] = useState<readonly Stroke[]>([]);
   const [progress, setProgress] = useState({ chars: 0, attempt: 1 });
   const [error, setError] = useState<{ message: string; code: string } | null>(null);
   /** Version history of the game; the last entry is the one being played. */
@@ -176,25 +189,27 @@ export default function Home() {
       </div>
 
       {view === "generating" && (
-        <section aria-live="polite" className={`mt-4 flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-black ${STAGE_WIDTH}`}>
-          <p className="text-lg font-semibold">Building your game…</p>
-          <p className="text-sm text-neutral-600">
-            {progress.attempt > 1 ? "Fixing a few things · " : ""}
-            {Math.round(progress.chars / 1000)}k characters written
-          </p>
-          <button type="button" className={btnSecondary} onClick={backToDrawing}>
-            Cancel
-          </button>
-        </section>
+        <div className={`mt-2 sm:mt-4 ${STAGE_WIDTH}`}>
+          <LoadingState strokes={strokes} chars={progress.chars} attempt={progress.attempt} onCancel={backToDrawing} />
+        </div>
       )}
 
       {view === "error" && error && (
-        <section role="alert" className={`mt-4 flex aspect-[4/3] flex-col items-center justify-center gap-4 rounded-2xl border-2 border-black p-6 text-center ${STAGE_WIDTH}`}>
-          <p className="text-lg font-semibold">{error.message}</p>
-          <div className="flex gap-3">
-            <button type="button" className={btnSecondary} onClick={play}>
-              Try again
-            </button>
+        <section
+          role="alert"
+          className={`mt-2 flex aspect-[4/3] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-black p-6 text-center sm:mt-4 ${STAGE_WIDTH}`}
+        >
+          <span aria-hidden="true" className="text-4xl">
+            {ERROR_COPY[error.code]?.icon ?? "🙈"}
+          </span>
+          <h2 className="text-xl font-bold">{ERROR_COPY[error.code]?.title ?? "Something went wrong"}</h2>
+          <p className="max-w-md text-neutral-700">{error.message}</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-3">
+            {error.code !== "rate_limited" && (
+              <button type="button" className={btnSecondary} onClick={play}>
+                Try again
+              </button>
+            )}
             <button type="button" className={btnSecondary} onClick={backToDrawing}>
               Back to drawing
             </button>

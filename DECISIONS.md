@@ -75,3 +75,13 @@ Choices made while building Doodle Arcade, newest phase last.
 - **Gallery** reads the latest 30 at request time (`connection()` inside `<Suspense>`), 2 columns on phones and 3 on desktop, with an empty state.
 - **Share UX:** after saving, the button turns into the link plus "Copy link"; on touch devices the native share sheet opens too. Editing the game afterwards resets the button so a new link is made for the new version.
 - Added a shared `SiteHeader` with Draw / Gallery navigation.
+
+## Phase 7: rate limiting, error states, loading animation
+
+- **Limits per IP per rolling hour:** 10 generations, 30 edits (both from the spec) and 20 shares (added to stop gallery spam). Upstash `slidingWindow` when Upstash is configured, otherwise an in-memory sliding-window log (`MemoryLimiter`), which is per-process only.
+- **Order of checks:** input is validated before the limit is counted, so a malformed request doesn't use up someone's quota.
+- **Fail open:** if the limiter itself errors (e.g. Redis outage), the request is allowed and the error is logged, so a limiter problem can't take the app down. Claude's own rate limits still apply.
+- **429 responses** carry `Retry-After` and a friendly message ("You've made 10 games this hour, which is our limit. Take a breather and try again in 12 minutes.").
+- **IP source:** first entry of `x-forwarded-for` (set by Vercel), then `x-real-ip`, else "unknown".
+- **Error states:** one error screen with an icon and headline per code (rate limited, invalid image, offline, engine down/busy, timeout, refusal, failed checks) and the server's message. "Try again" is hidden for rate limits. Checked by hand: a bad API key shows "The game engine is down", the 11th generation shows the rate-limit screen, and a non-PNG upload returns `invalid_image`.
+- **Loading animation:** `LoadingState` replays the user's own strokes in drawing order (proportional to point count), holds, and loops, with a sweeping accent bar, rotating messages every 2.5 s, and a live count of code characters written. With `prefers-reduced-motion` it shows the finished doodle without animation (a global CSS rule also shortens other animations).

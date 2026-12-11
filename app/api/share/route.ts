@@ -1,7 +1,8 @@
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { limits } from "@/lib/config";
-import { base64Bytes, isPngBase64, jsonError } from "@/lib/http";
+import { enforceRateLimit } from "@/lib/ratelimit";
+import { base64Bytes, clientIp, isPngBase64, jsonError } from "@/lib/http";
 import { PROMPT_VERSION } from "@/lib/prompts";
 import { getStore } from "@/lib/store";
 import { validateGameHtml } from "@/lib/validate";
@@ -33,6 +34,9 @@ export async function POST(req: Request) {
   if (problems.length > 0) {
     return jsonError(400, "invalid_game", "This game can't be shared because it failed our safety checks.");
   }
+
+  const limited = await enforceRateLimit("share", clientIp(req));
+  if (limited) return limited;
 
   const id = nanoid(10);
   try {

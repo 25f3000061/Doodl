@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { limits } from "@/lib/config";
+import { enforceRateLimit } from "@/lib/ratelimit";
 import { gameStreamResponse } from "@/lib/gameStreamResponse";
-import { base64Bytes, isPngBase64, jsonError } from "@/lib/http";
+import { base64Bytes, clientIp, isPngBase64, jsonError } from "@/lib/http";
 
 export const maxDuration = 300;
 
@@ -28,6 +29,9 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return jsonError(400, "invalid_image", parsed.error.issues[0]?.message ?? "Invalid request.");
   }
+  const limited = await enforceRateLimit("generate", clientIp(req));
+  if (limited) return limited;
+
   return gameStreamResponse(
     { kind: "generate", imageBase64: parsed.data.image, description: parsed.data.description || undefined },
     req.signal,
